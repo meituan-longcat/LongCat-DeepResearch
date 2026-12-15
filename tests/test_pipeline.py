@@ -8,9 +8,12 @@ import unittest
 from pathlib import Path
 
 from longcat_deepresearch import LongCatDeepResearch
+from longcat_deepresearch.backend import backend_scope
+from longcat_deepresearch.pipeline import run_editorial_pipeline
 from longcat_deepresearch.prompts import (
     EDITORIAL_PLANNER_SYSTEM_PROMPT,
     LOCAL_EDITOR_SYSTEM_PROMPT,
+    LOSSLESS_EDITORIAL_PLANNER_SYSTEM_PROMPT,
     PLANNING_CRITIC_PROMPT,
     PLANNING_JUDGE_PROMPT,
     PLANNING_REVISER_PROMPT,
@@ -182,10 +185,41 @@ class PipelineTests(unittest.TestCase):
                 "Compare six parts.",
                 run_root=Path(raw),
             )
+            draft = result.draft_path.read_text(encoding="utf-8")
             report = result.final_path.read_text(encoding="utf-8")
+            with backend_scope(backend):
+                preserved = run_editorial_pipeline(
+                    "Compare six parts.",
+                    result.run_dir / "candidate_a",
+                    draft_path=result.draft_path,
+                    editor_mode="off",
+                    strip_ids=False,
+                )
+                preserved_report = preserved.final_path.read_text(encoding="utf-8")
         self.assertIn("Part 1", report)
         self.assertIn("https://example.org/1", report)
+        self.assertIn("### S1.1｜Part 1", draft)
+        self.assertNotIn("S1.1｜", report)
+        self.assertIn("### S1.1｜Part 1", preserved_report)
         self.assertGreater(len(backend.requests), 10)
+        researcher_prompts = [
+            req["messages"][1]["content"]
+            for req in backend.requests
+            if req["messages"][0]["content"] == RESEARCHER_SYSTEM_PROMPT
+        ]
+        self.assertTrue(researcher_prompts)
+        self.assertIn(
+            "Write the finished reader-facing subsection, not a copy of its research contract.",
+            researcher_prompts[0],
+        )
+
+    def test_editorial_planner_prompt_includes_citation_and_table_audits(self) -> None:
+        for prompt in (
+            EDITORIAL_PLANNER_SYSTEM_PROMPT,
+            LOSSLESS_EDITORIAL_PLANNER_SYSTEM_PROMPT,
+        ):
+            self.assertIn("Citation-navigation audit:", prompt)
+            self.assertIn("Shared-table and synthesis audit:", prompt)
 
 
 if __name__ == "__main__":
