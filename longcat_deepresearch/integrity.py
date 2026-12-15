@@ -60,6 +60,7 @@ def _numeric_fact_literals(text: str) -> list[str]:
     pattern = re.compile(
         rf"(?<![\w.])(?:[~≈<>≤≥±]\s*)?"
         rf"(?:[$€£¥₹]\s*)?"
+        rf"[-−]?"
         rf"(?:19\d{{2}}|20\d{{2}}|\d+(?:[.,]\d+)?(?:e[+-]?\d+)?)"
         rf"(?:\s*(?:[‐‑‒–—−-]|:|±)\s*\d+(?:[.,]\d+)?)?"
         rf"(?:\s*{unit})?(?=$|[^\w])",
