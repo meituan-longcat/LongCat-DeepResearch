@@ -57,6 +57,7 @@ def run_editorial_pipeline(
     draft_path: str | Path | None = None,
     concurrency: int = 3,
     editor_mode: str = "lossless_patch",
+    strip_ids: bool = True,
 ) -> PipelineResult:
     candidate_dir = Path(candidate_dir).expanduser().resolve()
     run_dir = candidate_dir.parent
@@ -83,7 +84,7 @@ def run_editorial_pipeline(
         concurrency=concurrency,
         mode=editor_mode,
     )
-    final = _assemble(question, sections, edited, strip_ids=True)
+    final = _assemble(question, sections, edited, strip_ids=strip_ids)
     final_path = run_dir / "report_edited.md"
     _atomic_write(final_path, final)
     if editor_mode != "off":
@@ -101,6 +102,7 @@ def run_research_pipeline(
     refine: bool = True,
     research_context: str = "full",
     editor_mode: str = "lossless_patch",
+    strip_ids: bool = True,
 ) -> PipelineResult:
     candidate_dir = Path(candidate_dir).expanduser().resolve()
     run_dir = candidate_dir.parent
@@ -213,7 +215,7 @@ def run_research_pipeline(
             concurrency=concurrency,
             mode=editor_mode,
         )
-    final = _assemble(question, sections, bodies, strip_ids=True)
+    final = _assemble(question, sections, bodies, strip_ids=strip_ids)
     final_path = run_dir / "report_final.md"
     _atomic_write(final_path, final)
     if editing_enabled:
