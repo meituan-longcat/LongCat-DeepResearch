@@ -1,0 +1,29 @@
+# LongCat-DeepResearch
+
+> Open-source multi-agent deep research harness developed by the Meituan LongCat Team and deployed in production on longcat.ai. Centered on an executable ResearchSpec with multi-perspective planning, independent section-scoped research and writing, and global-to-local report editing.
+
+- Project Page: https://meituan-longcat.github.io/LongCat-DeepResearch/
+- Technical Report (arXiv): https://arxiv.org/abs/2609.36071
+- Technical Report (PDF): https://arxiv.org/pdf/2609.36071
+- Hugging Face Paper: https://huggingface.co/papers/2609.36071
+- GitHub Repository (MIT): https://github.com/meituan-longcat/LongCat-DeepResearch
+- Production Deployment: https://longcat.ai/
+
+## Three-Stage Research Harness
+
+1. **Explore and Plan**: Multiple planners explore the question and early web sources; a judge merges proposals, a critic identifies gaps, and a reviser produces an executable `ResearchSpec`.
+2. **Independent Section Research**: Dedicated researchers investigate and draft each section in isolated contexts while adhering to the shared `ResearchSpec`.
+3. **Assemble and Targeted Revision**: Assembled sections undergo global cross-section consistency diagnosis followed by local section-scoped editing without rewriting the entire report.
+
+## System-Level Benchmark Results (Technical Report)
+
+| System | DeepResearchBench | DeepResearchBench II | ResearchRubrics |
+|---|---:|---:|---:|
+| LongCat-DeepResearch | 55.25 | 51.35 | 79.83 |
+| ChatGPT-DeepResearch | 54.95 | 47.16 | 74.21 |
+| Claude-DeepResearch | 53.43 | 48.18 | 72.91 |
+| Gemini-DeepResearch | 50.21 | 46.72 | 64.92 |
+
+## Extensible Backend Contract
+
+Developers can run LongCat-DeepResearch with custom services by implementing `llm`, `web_search`, and `web_fetch` according to `docs/BACKEND_INTERFACE.md`.
