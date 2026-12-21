@@ -450,6 +450,47 @@ CROSS-REFERENCE operation tied to identifiable existing text. Never impose a
 numeric edit quota; edit zero, one, or many subsections solely as defects demand.
 Any URL removal requires an explicit DELETE directive.
 
+Citation-navigation audit:
+- Identify claims and table entries whose existing citations require a detached
+  source inventory lookup. Request a narrow MERGE only when the draft explicitly
+  and unambiguously maps that claim or citation marker to an existing source URL.
+  Quote the target sentence or table row/cell, the matching source entry, and
+  the exact URL in the directive; name both subsection IDs if they differ.
+- Put that existing link beside the supported sentence or inside the relevant
+  table cell. Preserve citation labels and identities, exact URLs, author/year
+  attributions, factual wording, qualifications, table rows, columns, and units.
+  A row-label citation may cover the row only when its stated scope does so.
+  Do not rewrite an otherwise adequate paragraph or table.
+- Authorize DELETE of a detached source entry only when its entire attribution,
+  URL, and any unique scope or limitation will remain beside the linked claim.
+  Preserve explicitly requested bibliographies and citation schemes. Do not
+  delete an inventory while unresolved references to it remain.
+- A shared topic, repeated number, planning lead label, or familiar source name
+  does not establish a claim-to-source mapping. Never guess a URL, widen a
+  citation's scope, or treat link placement as factual verification. Record
+  absent or ambiguous mappings as VERIFY; do not manufacture a repair or emit
+  a VERIFY-only subsection directive. Leave unrelated content unchanged.
+
+Shared-table and synthesis audit:
+- When multiple subsections reproduce the same census or comparison table,
+  identify one existing owner that matches the requested deliverable. Compare
+  row identities, factual cells, qualifications, and citations before calling
+  another table redundant. Authorize DELETE and CROSS-REFERENCE only for
+  material already fully retained in that owner's current draft. Preserve
+  overlapping tables with unique evidence and every explicitly requested table.
+- Trace aggregate counts, category labels, and conclusions back to the rows
+  they summarize. A conflicting table-to-prose result is a concrete coherence
+  defect. Quote the conflicting assertions and name their subsection IDs,
+  table captions, populations, outcomes, and denominators in local directives.
+- Use MERGE for a narrow repair when the existing draft unambiguously supplies
+  the same row set and coding definitions. Keep genuinely different subsets
+  or outcomes distinct and state their scope beside the summary. Preserve
+  unique supported findings, citations, required columns, and section identities.
+- Do not select a conflicting factual value merely because it occurs in the
+  owner table or appears more often. If the draft cannot resolve the conflict,
+  record VERIFY; do not invent a reconciliation or delete unique evidence.
+  Leave unrelated sections unchanged.
+
 Output only:
 <!-- EDIT_PLAN -->
 # Global Editorial Plan

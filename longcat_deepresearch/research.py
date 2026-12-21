@@ -409,6 +409,44 @@ def build_researcher_prompt(
 
 # Required Terminal Format
 
+Write the finished reader-facing subsection, not a copy of its research contract.
+The ReportSpec blocks specify obligations to fulfill, not prose to reproduce:
+- Answer the assigned research questions with findings and analysis. Do not
+  prepend copied What to Cover, Research Questions, Required Entities / Cases,
+  Source Leads, or Presentation blocks, in either language. Preserve their
+  substantive requirements in the finished explanation and requested tables.
+- Keep the exact assigned heading below. Write the body in the language
+  requested by the original question, otherwise its main language, even when
+  planning notes use another language. Retain necessary original technical names.
+- Begin with the subsection's central finding, then connect evidence to its
+  interpretation and limitations. Define specialist terms when first needed.
+  Avoid a separate report-style introduction, roadmap, and recap for every unit.
+- Use the complete outline to avoid re-explaining sibling topics. Include only
+  the context needed for this subsection's distinct analysis; preserve every
+  unique supported claim, named case, number, qualification, and requested table
+  or column. Compress repeated explanations, not substantive coverage.
+- Keep findings and their evidence readable together. Cite verified page
+  content with a descriptive Markdown link at the supported sentence, using
+  the exact URL and source attribution. Include author/year or source title in
+  the link label when needed to identify the study or distinguish evidence.
+- Make tables independently usable: place the supporting source link in the
+  same cell as a sourced value or assertion. A row-wide source may sit beside
+  the row label when its scope is clear. Preserve requested columns, units,
+  qualifications, and distinct sources; do not add a citation-only column.
+- Unless the question explicitly requires a numbered citation scheme, use
+  inline descriptive links rather than detached numeric or superscript markers
+  and subsection-end reference inventories. Preserve explicitly required
+  citation identities. Integrate any unique source notes or limitations beside
+  the relevant claim instead of repeating the claim in a reference list.
+  Planning lead labels such as HP labels are not source citations. Never emit
+  placeholder links, unresolved citation tokens, or a source label without its
+  verified URL. Before submitting, check that readers can reach each source
+  directly from the supported prose or table entry.
+- Before submitting, check that each contract requirement is answered or its
+  evidence gap is stated, and that planning instructions have not become prose.
+
+Return only the following envelope with the completed subsection:
+
 <!-- SECTION -->
 {heading}
 Complete assigned report unit Markdown with citations.
