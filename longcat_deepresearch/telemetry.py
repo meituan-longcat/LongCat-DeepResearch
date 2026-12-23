@@ -58,21 +58,24 @@ def _normalized_usage(response: Any) -> dict[str, int]:
     details = usage.get("completion_tokens_details")
     details = details if isinstance(details, dict) else {}
 
-    def integer(*keys: str) -> int:
-        for key in keys:
-            value = usage.get(key)
-            if isinstance(value, (int, float)):
+    def integer(*values: Any) -> int:
+        for value in values:
+            if isinstance(value, bool):
+                continue
+            if isinstance(value, int) and value >= 0:
+                return value
+            if isinstance(value, float) and value.is_integer() and value >= 0:
                 return int(value)
         return 0
 
-    prompt = integer("prompt_tokens", "input_tokens")
-    completion = integer("completion_tokens", "output_tokens")
-    total = integer("total_tokens") or prompt + completion
-    reasoning = details.get("reasoning_tokens", usage.get("reasoning_tokens", 0))
+    prompt = integer(usage.get("prompt_tokens"), usage.get("input_tokens"))
+    completion = integer(usage.get("completion_tokens"), usage.get("output_tokens"))
+    total = integer(usage.get("total_tokens")) or prompt + completion
+    reasoning = integer(details.get("reasoning_tokens"), usage.get("reasoning_tokens"))
     return {
         "prompt_tokens": prompt,
         "completion_tokens": completion,
-        "reasoning_tokens": int(reasoning) if isinstance(reasoning, (int, float)) else 0,
+        "reasoning_tokens": reasoning,
         "total_tokens": total,
     }
 
