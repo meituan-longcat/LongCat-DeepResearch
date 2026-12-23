@@ -189,12 +189,12 @@ def _planning_semantic_regression_errors(before: str, after: str) -> list[str]:
     """Reject a Reviser result that drops explicit planning facts."""
     errors: list[str] = []
     after_normalized = _lossless_normalize(after)
-    after_compact = re.sub(r"\s+", "", after_normalized)
+    after_numeric = set(_numeric_fact_literals(after))
     for url in _http_literals(before):
         if url not in _http_literals(after):
             errors.append(f"lossless planning guard lost URL: {url}")
     for literal in _numeric_fact_literals(before):
-        if literal not in after_compact:
+        if literal not in after_numeric:
             errors.append(f"lossless planning guard lost numeric fact: {literal}")
     for entity in _required_entity_literals(before):
         if entity not in after_normalized:
@@ -533,18 +533,22 @@ def _patch_regression_errors(
             errors.append(f"required entity/case was lost: {entity}")
 
     lossless_after = _lossless_normalize(after)
-    compact_after = re.sub(r"\s+", "", lossless_after)
+    # Match whole facts in both the replacement and DELETE lines. Otherwise
+    # retaining or deleting 15% also appears to account for a missing 5%.
+    replacement_numeric = _numeric_fact_literals(after)
+    after_numeric = set(replacement_numeric)
+    deleted_numeric = set(_numeric_fact_literals(_delete_lines(directives)))
     for literal in _numeric_fact_literals(before):
         if (
-            literal not in compact_after
+            literal not in after_numeric
             and literal not in authorized_table_numeric
-            and not _deletion_authorizes(literal, directives)
+            and literal not in deleted_numeric
         ):
             errors.append(f"numeric fact or unit was lost: {literal}")
 
     allowed_numeric = set(_numeric_fact_literals(before + "\n" + allowed_source))
     invented_numeric = [
-        literal for literal in _numeric_fact_literals(after) if literal not in allowed_numeric
+        literal for literal in replacement_numeric if literal not in allowed_numeric
     ]
     if invented_numeric:
         errors.append(
