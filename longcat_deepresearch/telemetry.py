@@ -187,20 +187,28 @@ def record_tool_batch(
         )
 
 
+def _iter_events(path: Path) -> Iterator[dict[str, Any]]:
+    if not path.exists():
+        return
+    # JSON strings may contain Unicode separators that str.splitlines treats
+    # as line breaks. Only read physical lines written by _append.
+    with path.open(encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                event = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(event, dict):
+                yield event
+
+
 def write_summary(run_dir: str | Path) -> dict[str, Any]:
     """Aggregate the append-only ledger without requiring model payloads."""
     run_dir = Path(run_dir)
     events_path = run_dir / "telemetry" / "events.jsonl"
-    events: list[dict[str, Any]] = []
-    if events_path.exists():
-        for line in events_path.read_text(encoding="utf-8").splitlines():
-            try:
-                events.append(json.loads(line))
-            except json.JSONDecodeError:
-                continue
 
     groups: dict[tuple[str, str, str], dict[str, Any]] = {}
-    for event in events:
+    for event in _iter_events(events_path):
         key = (event.get("stage", "unknown"), event.get("call_type", "unknown"), event.get("actor", "unknown"))
         group = groups.setdefault(
             key,
