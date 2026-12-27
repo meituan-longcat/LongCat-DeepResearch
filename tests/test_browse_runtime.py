@@ -77,6 +77,21 @@ class WebToolTests(unittest.TestCase):
         self.assertEqual([page["url"] for page in first["pages"]], urls)
         self.assertEqual(first["pages"][0]["text"], "body ![](IMG_URL)")
 
+    def test_web_fetch_releases_idle_batch_locks(self) -> None:
+        backend = FakeBackend()
+        urls = ["https://example.org/temporary"]
+        key = runtime._web_fetch_cache_key(urls)
+        with tempfile.TemporaryDirectory() as raw, backend_scope(backend):
+            token = runtime._WEB_FETCH_CACHE_CONTEXT.set(Path(raw))
+            try:
+                first = runtime._web_fetch(urls)
+                self.assertNotIn(key, runtime._WEB_FETCH_CACHE_LOCKS)
+                self.assertEqual(runtime._web_fetch(urls), first)
+                self.assertNotIn(key, runtime._WEB_FETCH_CACHE_LOCKS)
+            finally:
+                runtime._WEB_FETCH_CACHE_CONTEXT.reset(token)
+        self.assertEqual(len(backend.fetch_requests), 1)
+
     def test_web_fetch_rejects_invalid_input_before_backend(self) -> None:
         backend = FakeBackend()
         with backend_scope(backend):
