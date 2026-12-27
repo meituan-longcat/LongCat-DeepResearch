@@ -33,13 +33,29 @@ def _lossless_normalize(text: str) -> str:
 
 def _http_literals(text: str) -> list[str]:
     urls: list[str] = []
-    for raw in re.findall(
-        r"https?://[^\s<>()\[\]{}\"'`“”‘’、，。；]+",
-        text,
-        flags=re.IGNORECASE,
-    ):
+    end = 0
+    for match in re.finditer(r"https?://", text, re.IGNORECASE):
+        if match.start() < end:
+            continue
+        end = match.end()
+        # A balanced pair can be part of a path, but the Markdown delimiter is not.
+        openings: list[int] = []
+        while end < len(text):
+            char = text[end]
+            if char.isspace() or char in "<>[]{}\"'`“”‘’、，。；":
+                break
+            if char == "(":
+                openings.append(end)
+            elif char == ")":
+                if not openings:
+                    break
+                openings.pop()
+            end += 1
+        if openings:
+            end = openings[0]
+        raw = text[match.start():end]
         value = raw.rstrip(".,;:!?，。；：！？\"'`”’」』】》")
-        if value and value not in urls:
+        if end > match.end() and value not in urls:
             urls.append(value)
     return urls
 
