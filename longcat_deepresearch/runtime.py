@@ -26,6 +26,7 @@ import re
 import sys
 import threading
 import time
+import weakref
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from contextvars import ContextVar, copy_context
 from pathlib import Path
@@ -112,7 +113,10 @@ _WEB_FETCH_CACHE_CONTEXT: ContextVar[Path | None] = ContextVar(
     "longcat_deepresearch_web_fetch_cache_dir", default=None
 )
 _WEB_FETCH_CACHE_GUARD = threading.Lock()
-_WEB_FETCH_CACHE_LOCKS: dict[str, threading.Lock] = {}
+# Holders and waiters keep their batch lock alive until the last fetch returns.
+_WEB_FETCH_CACHE_LOCKS: weakref.WeakValueDictionary[str, threading.Lock] = (
+    weakref.WeakValueDictionary()
+)
 
 
 
