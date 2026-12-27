@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterator
 from urllib.parse import urlsplit
 
 def _high_priority_lead_errors(critique: str, final_spec: str) -> list[str]:
@@ -128,22 +129,43 @@ def _required_entity_literals(spec: str) -> list[str]:
     return values
 
 
+def _table_cells(line: str) -> list[str]:
+    cells = re.split(r"(?<!\\)\|", line.strip())
+    if cells and not cells[0]:
+        cells.pop(0)
+    if cells and not cells[-1]:
+        cells.pop()
+    return [cell.strip() for cell in cells]
+
+
+def _markdown_tables(text: str) -> Iterator[tuple[list[str], list[list[str]]]]:
+    """Read pipe tables with or without the optional outer delimiters."""
+    lines = text.splitlines()
+    index = 0
+    while index + 1 < len(lines):
+        header, separator = lines[index : index + 2]
+        index += 1
+        if "|" not in header or "|" not in separator:
+            continue
+        headers = _table_cells(header)
+        alignment = _table_cells(separator)
+        if not headers or len(headers) != len(alignment) or not all(
+            re.fullmatch(r":?-{3,}:?", cell) for cell in alignment
+        ):
+            continue
+        index += 1
+        rows = []
+        while index < len(lines) and "|" in lines[index]:
+            rows.append(_table_cells(lines[index]))
+            index += 1
+        yield headers, rows
+
+
 def _table_fact_literals(markdown: str) -> list[str]:
     """Protect row keys plus compact factual cells, not presentation wording."""
     values: list[str] = []
-    lines = markdown.splitlines()
-    for index, line in enumerate(lines):
-        if not re.match(r"^\s*\|.*\|\s*$", line):
-            continue
-        if index + 1 >= len(lines) or not re.match(
-            r"^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*$", lines[index + 1]
-        ):
-            continue
-        row_index = index + 2
-        while row_index < len(lines) and re.match(
-            r"^\s*\|.*\|\s*$", lines[row_index]
-        ):
-            cells = [cell.strip() for cell in lines[row_index].strip().strip("|").split("|")]
+    for _, rows in _markdown_tables(markdown):
+        for cells in rows:
             for cell_index, cell in enumerate(cells):
                 plain = re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", cell)
                 normalized = _lossless_normalize(plain)
@@ -155,7 +177,6 @@ def _table_fact_literals(markdown: str) -> list[str]:
                 )
                 if factual and len(normalized) >= 2 and normalized not in values:
                     values.append(normalized)
-            row_index += 1
     return values
 
 
@@ -237,28 +258,14 @@ def _normalized_text(text: str) -> str:
 
 
 def _markdown_table_count(text: str) -> int:
-    separator = re.compile(
-        r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$"
-    )
-    return sum(separator.match(line) is not None for line in text.splitlines())
+    return sum(1 for _ in _markdown_tables(text))
 
 
 def _markdown_table_headers(text: str) -> list[tuple[str, ...]]:
     """Return normalized Markdown table headers in document order."""
-    lines = text.splitlines()
-    separator = re.compile(
-        r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$"
-    )
     headers: list[tuple[str, ...]] = []
-    for index in range(len(lines) - 1):
-        if not re.match(r"^\s*\|.*\|\s*$", lines[index]):
-            continue
-        if not separator.match(lines[index + 1]):
-            continue
-        cells = [
-            _lossless_normalize(re.sub(r"\[([^]]+)\]\([^)]+\)", r"\1", cell))
-            for cell in lines[index].strip().strip("|").split("|")
-        ]
+    for row, _ in _markdown_tables(text):
+        cells = [_lossless_normalize(_plain_table_cell(cell)) for cell in row]
         headers.append(tuple(cell for cell in cells if cell))
     return headers
 
@@ -272,19 +279,8 @@ def _authorized_table_removal_text(text: str, directives: str) -> str:
     delete_text = _lossless_normalize(_delete_lines(directives))
     if not delete_text:
         return ""
-    lines = text.splitlines()
-    separator = re.compile(
-        r"^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$"
-    )
     authorized: list[str] = []
-    index = 0
-    while index + 1 < len(lines):
-        if not re.match(r"^\s*\|.*\|\s*$", lines[index]) or not separator.match(
-            lines[index + 1]
-        ):
-            index += 1
-            continue
-        headers = [cell.strip() for cell in lines[index].strip().strip("|").split("|")]
+    for headers, rows in _markdown_tables(text):
         deleted_columns = {
             column
             for column, header in enumerate(headers)
@@ -298,14 +294,7 @@ def _authorized_table_removal_text(text: str, directives: str) -> str:
             )
         }
         authorized.extend(headers[column] for column in deleted_columns)
-        row_index = index + 2
-        while row_index < len(lines) and re.match(
-            r"^\s*\|.*\|\s*$", lines[row_index]
-        ):
-            cells = [
-                cell.strip()
-                for cell in lines[row_index].strip().strip("|").split("|")
-            ]
+        for cells in rows:
             row_key = _lossless_normalize(_plain_table_cell(cells[0])) if cells else ""
             row_alias = re.sub(
                 r"\s+(?:et\s+al\.?\s+)?(?:19|20)\d{2}[a-z]?$", "", row_key
@@ -327,8 +316,6 @@ def _authorized_table_removal_text(text: str, directives: str) -> str:
                 authorized.extend(
                     cells[column] for column in deleted_columns if column < len(cells)
                 )
-            row_index += 1
-        index = row_index
     return "\n".join(authorized)
 
 
@@ -336,7 +323,7 @@ def _authorized_table_header_orders(directives: str) -> list[tuple[str, ...]]:
     orders: list[tuple[str, ...]] = []
     for value in re.findall(r"`([^`\n]*\|[^`\n]*)`", directives):
         cells = tuple(
-            _lossless_normalize(cell) for cell in value.split("|") if cell.strip()
+            _lossless_normalize(cell) for cell in _table_cells(value) if cell
         )
         if len(cells) >= 2:
             orders.append(cells)
@@ -442,8 +429,8 @@ def _standard_patch_regression_errors(
         if normalized_entity in normalized_before and normalized_entity not in normalized_after:
             errors.append(f"required entity/case was lost: {entity}")
 
-    table_rows_before = len(re.findall(r"(?m)^\s*\|.*\|\s*$", before))
-    table_rows_after = len(re.findall(r"(?m)^\s*\|.*\|\s*$", after))
+    before_tables = _markdown_table_count(before)
+    after_tables = _markdown_table_count(after)
     presentation_requires_table = bool(
         re.search(
             r"^####\s+(?:Presentation|呈现要求)\s*$.*?\btable\b|"
@@ -452,7 +439,7 @@ def _standard_patch_regression_errors(
             re.IGNORECASE | re.MULTILINE | re.DOTALL,
         )
     )
-    if presentation_requires_table and table_rows_before and not table_rows_after:
+    if presentation_requires_table and before_tables and not after_tables:
         errors.append("required table structure was lost")
 
     keep_table = bool(
@@ -461,8 +448,6 @@ def _standard_patch_regression_errors(
             directives,
         )
     )
-    before_tables = _markdown_table_count(before)
-    after_tables = _markdown_table_count(after)
     if keep_table and after_tables < before_tables:
         errors.append(
             f"KEEP directive lost Markdown tables: {before_tables} -> {after_tables}"
@@ -582,8 +567,8 @@ def _patch_regression_errors(
         ):
             errors.append(f"table fact was lost: {literal}")
 
-    table_rows_before = len(re.findall(r"(?m)^\s*\|.*\|\s*$", before))
-    table_rows_after = len(re.findall(r"(?m)^\s*\|.*\|\s*$", after))
+    before_tables = _markdown_table_count(before)
+    after_tables = _markdown_table_count(after)
     presentation_requires_table = bool(
         re.search(
             r"^####\s+(?:Presentation|呈现要求)\s*$.*?\btable\b|"
@@ -592,7 +577,7 @@ def _patch_regression_errors(
             re.IGNORECASE | re.MULTILINE | re.DOTALL,
         )
     )
-    if presentation_requires_table and table_rows_before and not table_rows_after:
+    if presentation_requires_table and before_tables and not after_tables:
         errors.append("required table structure was lost")
 
     keep_table = bool(
@@ -601,8 +586,6 @@ def _patch_regression_errors(
             directives,
         )
     )
-    before_tables = _markdown_table_count(before)
-    after_tables = _markdown_table_count(after)
     if keep_table and after_tables < before_tables:
         errors.append(
             f"KEEP directive lost Markdown tables: {before_tables} -> {after_tables}"
